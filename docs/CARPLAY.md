@@ -46,6 +46,35 @@ service is already running: USB first, then Bluetooth (otherwise switch Bluetoot
 
 ![Bluetooth functions of the iPhone: only Audio](images/carplay-bluetooth-audio-only.jpg)
 
+### The Apple entry from the USB (not confirmed on the car yet)
+
+The Bluetooth entry above is the head unit's Bluetooth audio device. There is a second way to the same entry: the USB.
+The head unit lists an iPod in iDrive when its USB launcher announced a device on the USB, and the stock iPod driver
+(`io-fs-media -dipod`) is what announces it. `accessory_window` keeps that driver path blocked while a phone is
+connected; if a stand-in driver is put at `/fs/ram3/aatool/stub`, `accessory_window` points
+`/opt/share/bin/io-fs-media` at it instead, and the launcher starts **our** driver for the iPhone. Our driver
+(`nbt_aa_ipod`) mounts the iPod place and answers the head unit with the data of the running session - the same
+titles, cover and skip keys the Bluetooth entry shows.
+
+| File in `/var/opt/hmi/data/rw/NbtAndroidAutoRT` | Effect |
+|---|---|
+| `usbipod.on` | The Apple entry comes from the USB (the stand-in driver is installed and started) |
+| `usbipod.audio` | The sound of the session goes into `input_stereo_0`, the amplifier input the head unit routes for its iPod / Bluetooth sources: it is heard when the Apple entry is the active source, and only over USB |
+| `usbipod-stub`, `usbipod-start.sh` | The stand-in driver and its start script (installed with the package) |
+
+`usbipod.audio` needs the sound FIFO out of the way (`iap.off`), otherwise the session's sound goes into the FIFO and
+through the SBC sound device of the Bluetooth entry - the round trip the limits section above names. With the FIFO
+out, Android Auto has no sound at all (its audio callbacks are only registered while the FIFO exists).
+
+Not confirmed on the car yet: the USB launcher starts the stand-in driver for the iPhone, but CarPlay re-enumerates
+the iPhone at the same time (vendor request 0x52, the phone becomes an Apple multiplexer with a CDC network card), so
+the two want the USB in different states. The stand-in driver is started without `--usb` on purpose: that would make
+it reset the phone's USB port (`nbt_usb_reset`, not in the package) to make the media application see the device come
+back, and a reset behind CarPlay's back would kill the session. Instead `--remount 2000` lets the mount point go away
+and come back, which is what the stock Bluetooth iPod driver does.
+
+`scripts/car-usbipod-test.sh status` shows the state of all of it on the car.
+
 ### Limits
 
 - An Android phone and an iPhone cannot be used in the same start of the head unit: the page shows "Restart the NBT

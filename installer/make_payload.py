@@ -41,6 +41,11 @@ FILES = [
     (ENTRY / 'nbt_ipod_tap', 'rt/nbt_ipod_tap', RT + '/nbt_ipod_tap', '700'),
     (ENTRY / 'nbt_aa_ipod', 'rt/nbt_aa_ipod', RT + '/nbt_aa_ipod', '700'),
     (REPO / 'scripts' / 'nbt-aa-iap.sh', 'rt/iap.sh', RT + '/iap.sh', '700'),
+    # The Apple entry from the USB (2026-11-26): the stand-in driver for the stock iPod driver and its start script.
+    # boot.sh copies them to /fs/ram3/aatool when $P/usbipod.on is there; accessory_window then points
+    # /opt/share/bin/io-fs-media at the stand-in driver, so the USB launcher starts ours for the iPhone.
+    (REPO / 'scripts' / 'nbt-usbipod-stub', 'rt/usbipod-stub', RT + '/usbipod-stub', '700'),
+    (REPO / 'scripts' / 'nbt-usbipod-start.sh', 'rt/usbipod-start.sh', RT + '/usbipod-start.sh', '700'),
     # 1280-wide picture (nbt_decoder), wired CarPlay (nbt_carplay) and "Restart NBT" on the page (nbt_reset): the three
     # GPLv3 programs from valinet's fork, see NOTICE.md. boot.sh uses nbt_decoder / nbt_carplay when they are present.
     (ENTRY / 'nbt_decoder', 'rt/nbt_decoder', RT + '/nbt_decoder', '700'),

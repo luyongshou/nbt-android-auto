@@ -1,0 +1,25 @@
+#!/bin/sh
+# Stand-in for the stock iPod driver io-fs-media (original NBT, "Apple entry from the USB").
+#
+# What makes this run at all: native_service starts accessory_window --owned-window, which leases the stock USB
+# driver paths (/opt/share/bin/io-fs-media and friends) so the head unit cannot start them for the phone.
+# If /fs/ram3/aatool/stub exists (a regular file), accessory_window does instead
+#   pathmgr_symlink("/fs/ram3/aatool/stub", "/opt/share/bin/io-fs-media")
+# and keeps the other five paths leased. The USB launcher then starts THIS program when it wants the iPod driver
+# for the iPhone, and announces the device to the HMI as usual.
+#
+# Behaviour:
+#   "-dipod,..."  the launcher wants the iPod driver  -> hand over to ipod-start.sh (mounts our stand-in driver)
+#   anything else (e.g. "-dpfs,..." for a phone in file-transfer mode) -> exit 1 at once, so the launcher gives the
+#   device up quickly, as it did while the path was blocked.
+#
+# Upstream: JayJay3071/nbt-android-auto, experiments/ipod-usb-trials/nbt_driver_stub.c (iPod trial, car 2026-11-14).
+# This is the shell version of it: the stock driver is started by the path manager, which runs the file; QNX execs a
+# "#!" script through its interpreter.
+T=/fs/ram3/aatool
+mkdir -p $T 2>/dev/null
+echo "`date +%T` stub started: $*" >> $T/stub.log
+case "$1" in
+  -dipod*) exec /bin/sh $T/ipod-start.sh "$@" ;;
+  *) exit 1 ;;
+esac

@@ -39,8 +39,10 @@ if test -e $P/sound.args; then cp $P/sound.args $R/sound.args; fi
 # phone's Bluetooth audio entry in iDrive (phone connected by Bluetooth as usual) and not in the music collection.
 # sound.nostop: the player does not stop the stock music-collection player first (not needed on that input).
 # The iPod-in-the-snap-in trial (2026-11-14 .. 11-23, $P/ipod) is removed: its stand-in driver is no longer installed
-# and accessory_window keeps the stock iPod driver path blocked as before.
-rm -f $R/sound.nostop /fs/ram3/aatool/stub
+# and accessory_window keeps the stock iPod driver path blocked as before - unless the USB entry mode is on
+# ($P/usbipod.on), then the stand-in driver stays and accessory_window points the stock iPod driver path at it.
+rm -f $R/sound.nostop
+test -e $P/usbipod.on || rm -f /fs/ram3/aatool/stub
 if test -e $P/sound.nostop; then touch $R/sound.nostop; fi
 if test -e $P/sound.args; then echo "sound on `sed 1q $P/sound.args`"; fi
 # Android Auto title / artist / length / cover in the phone's Bluetooth audio entry (2026-11-23, nbt_bt_inject in front
@@ -104,6 +106,26 @@ if test $MODE != classic; then
   if test -f $P/mode.dpi; then DPI=`sed 1q $P/mode.dpi`; fi
 fi
 echo "picture mode $MODE, dpi $DPI"
+# >>> usbipod (the Apple entry from the USB) >>>
+# The head unit lists an iPod in iDrive only when the USB launcher announced a device on the USB. With this mode on
+# the launcher starts our stand-in driver instead of the stock iPod driver (accessory_window points
+# /opt/share/bin/io-fs-media at $T/stub), our driver mounts the iPod place and answers the questions of the head
+# unit with the data of the running session (media.state / media.cover, keys into input.fifo).
+# On: touch $P/usbipod.on     Off: rm $P/usbipod.on
+# $P/usbipod.audio: the sound of the session goes into input_stereo_0, the amplifier input the head unit routes for
+# its iPod / Bluetooth sources, so it is heard when the Apple entry is the active source - and only over USB.
+# Without it the sound stays where it was (the FIFO / SBC route of the Bluetooth entry).
+if test -e $P/usbipod.on; then
+  mkdir -p /fs/ram3/aatool
+  cp $P/usbipod-stub /fs/ram3/aatool/stub && chmod 700 /fs/ram3/aatool/stub
+  cp $P/usbipod-start.sh /fs/ram3/aatool/ipod-start.sh && chmod 700 /fs/ram3/aatool/ipod-start.sh
+  if test -e $P/usbipod.audio; then
+    export NBT_AA_MEDIA_OUT=input_stereo_0
+    echo 'usb ipod: sound into input_stereo_0 (the input of the iPod source)'
+  fi
+  echo 'usb ipod: Apple entry from the USB'
+fi
+# <<< usbipod <<<
 cd $R
 NBT_VID_DPI=$DPI NBT_VID_INSETS=0,180,0,0 LD_LIBRARY_PATH=/opt/mm/lib:/opt/mm/lib/cinemo:/lib:/usr/lib ./native_service </dev/null >/dev/null 2>&1 &
 echo "native_service started pid=$!"
